@@ -31,8 +31,11 @@ total_insect <- total_insect |>
 gt(head(total_insect))
 ```
 ```{r}
-n_insect_tumu<- n_insect|>
-  mutate(is_tumu=species=="Halictus tumulorum" & n_observed>0)
+n_insect_tumu <- n_insect |>
+  group_by(x1km_square) |>
+  summarise(
+    is_tumu = any(species == "Halictus tumulorum" & n_observed > 0)
+  )
 ```
 ```{r}
 ht_df <- n_insect_tumu |>
@@ -68,5 +71,8 @@ gt(ht_temp_summ)
 ```{r}
 ggplot(ht_df, aes(x=is_tumu, min_temp_coldest_month))+
   geom_boxplot()
+```
+```{r}
+t.test(min_temp_coldest_month ~ is_tumu,data = ht_temp_df,var.equal = TRUE)
 ```
 

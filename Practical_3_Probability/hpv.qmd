@@ -1,0 +1,91 @@
+---
+title: "hpv"
+author: "Andy Shan"
+---
+```{r}
+library(tidyverse)
+library(gt)
+set.seed(42)
+```
+```{r}
+hpv_df<-as.data.frame(read_csv("data/cm_all_ages.csv"))
+gt(hpv_df)
+```
+
+```{r}
+TP <- hpv_df$N_individuals[hpv_df$HPV_Status == "HPV+" & hpv_df$Cytology == "Abnormal"]
+
+TN <- hpv_df$N_individuals[hpv_df$HPV_Status == "HPV-" & hpv_df$Cytology == "Normal"]
+
+FP <- hpv_df$N_individuals[hpv_df$HPV_Status == "HPV+" & hpv_df$Cytology == "Normal"]
+
+FN <- hpv_df$N_individuals[hpv_df$HPV_Status == "HPV-" & hpv_df$Cytology == "Abnormal"]
+```
+
+Calculate the proportion of people with hrHPV who have abnormal cells.
+```{r}
+prop_abnormal_given_hpv <- TP / (TP + FP)
+#Calculate the proportion of people without hrHPV who have abnormal cells.
+prop_abnormal_given_no_hpv <- FN/(TN+FN)
+prop_hpv_given_abnormal <- TP/(TP+FN)
+prop_no_hpv_given_normal<- TN/ (TN+FP)
+```
+
+```{r}
+cyt_statuses_20_29 <- rbinom(10000, size = 1, prob = 0.0508)
+cyt_statuses_30_49 <- rbinom(10000, size = 1, prob = 0.0181)
+cyt_statuses_50_64 <- rbinom(10000, size = 1, prob = 0.0047)
+```
+
+```{r}
+n_mod_sev_20_29 <- sum(cyt_statuses_20_29)
+n_ok_20_29 <- 10000 - n_mod_sev_20_29
+n_mod_sev_30_49 <- sum(cyt_statuses_30_49)
+n_ok_30_49 <- 10000 - n_mod_sev_30_49
+n_mod_sev_50_64 <- sum(cyt_statuses_50_64)
+n_ok_50_64 <- 10000 - n_mod_sev_50_64
+```
+```{r}
+prop_hpv_given_normal <- 1 - prop_no_hpv_given_normal
+```
+```{r}
+hpv_count_ab_20_29 <- sum(rbinom(n_mod_sev_20_29, size = 1, prob = prop_hpv_given_abnormal))
+hpv_count_ab_30_49 <- sum(rbinom(n_mod_sev_30_49, size = 1, prob = prop_hpv_given_abnormal))
+hpv_count_ab_50_64 <- sum(rbinom(n_mod_sev_50_64, size = 1, prob = prop_hpv_given_abnormal))
+```
+```{r}
+hpv_count_norm_20_29 <- sum(rbinom(n_ok_20_29, size = 1, prob = prop_hpv_given_normal))
+hpv_count_norm_30_49 <- sum(rbinom(n_ok_30_49, size = 1, prob = prop_hpv_given_normal))
+hpv_count_norm_50_64 <- sum(rbinom(n_ok_50_64, size = 1, prob = prop_hpv_given_normal))
+```
+```{r}
+n_hpv_20_29 <- hpv_count_ab_20_29 + hpv_count_norm_20_29
+n_hpv_30_49 <- hpv_count_ab_30_49 + hpv_count_norm_30_49
+n_hpv_50_64 <- hpv_count_ab_50_64 + hpv_count_norm_50_64
+```
+```{r}
+ages <- c("20-29", "30-49", "50-64")
+n_mod_sev <- c(n_mod_sev_20_29, n_mod_sev_30_49, n_mod_sev_50_64)
+n_ok <- c(n_ok_20_29, n_ok_30_49, n_ok_50_64)
+
+hpv_count_ab <- rbinom(3, size = n_mod_sev, 
+                       prob = prop_hpv_given_abnormal)
+hpv_count_norm <- rbinom(3, size = n_ok, 
+                         prob = prop_hpv_given_normal)
+results <- tibble(
+  age_range = ages,
+  n_hpv = hpv_count_ab + hpv_count_norm,
+  n_abnormal_cells = n_mod_sev,
+  n_hpv_and_abnormal_cells = hpv_count_ab
+)
+
+gt(results)
+```
+```{r}
+results <- results |> mutate(
+  Abnormal_given_hrHPV = n_hpv_and_abnormal_cells / n_hpv
+)
+
+gt(results)
+```
+

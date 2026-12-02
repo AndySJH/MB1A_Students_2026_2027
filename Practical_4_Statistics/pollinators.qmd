@@ -1,0 +1,72 @@
+---
+title: "pollinators"
+author: "Andy shan"
+---
+
+```{r}
+library(tidyverse)
+library(gt)
+set.seed(42)
+```
+
+```{r}
+n_insect<-read_csv("data/insect_counts.csv")
+n_flower<-read_csv("data/flower_counts.csv")
+metadata<-read_csv("data/site_metadata.csv")
+gt(n_insect)
+n_unique_siteslength(unique(n_insect$x1km_square))
+#length(unique(metadata$x1km_square))
+```
+
+```{r}
+n_obs<-sum(n_insect$n_observed)
+n_obs
+```
+```{r}
+total_insect <- n_insect |>
+  group_by(species) |>
+  summarise(total = sum(n_observed))
+total_insect <- total_insect |>
+  arrange(desc(total))
+gt(head(total_insect))
+```
+```{r}
+n_insect_tumu<- n_insect|>
+  mutate(is_tumu=species=="Halictus tumulorum" & n_observed>0)
+```
+```{r}
+ht_df <- n_insect_tumu |>
+  inner_join(metadata)
+
+gt(head(ht_df))
+write_csv(ht_df, "output/ht_df.csv")
+```
+
+```{r}
+ht_temp_df <- ht_df |>
+  select(x1km_square, is_tumu, min_temp_coldest_month)
+```
+
+```{r}
+ht_temp_summ <- ht_temp_df |>
+  group_by(is_tumu) |>
+  summarise(
+    mean = mean(min_temp_coldest_month),
+    sd = sd(min_temp_coldest_month),
+    count = n()
+  )
+
+# Separate present and absent sites
+present <- ht_temp_summ |>
+  filter(is_tumu == TRUE)
+
+absent <- ht_temp_summ |>
+  filter(is_tumu == FALSE)
+
+gt(ht_temp_summ)
+```
+```{r}
+ggplot(ht_df, aes(x=is_tumu, min_temp_coldest_month))+
+  geom_boxplot()
+```
+

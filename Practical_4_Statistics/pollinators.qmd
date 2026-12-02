@@ -14,7 +14,7 @@ n_insect<-read_csv("data/insect_counts.csv")
 n_flower<-read_csv("data/flower_counts.csv")
 metadata<-read_csv("data/site_metadata.csv")
 gt(n_insect)
-n_unique_siteslength(unique(n_insect$x1km_square))
+n_unique_sites<-length(unique(n_insect$x1km_square))
 #length(unique(metadata$x1km_square))
 ```
 
